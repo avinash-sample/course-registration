@@ -6,6 +6,8 @@ import org.junit.jupiter.api.Test;
 import java.util.Map;
 import java.util.Set;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -167,6 +169,52 @@ class WaitlistServiceTest {
             if (enrolling != null) enrolling.cancel(true);
             pool.shutdownNow();
             assertTrue(pool.awaitTermination(3, TimeUnit.SECONDS), "workers did not terminate");
+        }
+    }
+
+    @Test
+    void concurrentDuplicateEnrollmentUsesOneSeat() throws Exception {
+        List<WaitlistService.Result> results = concurrentEnrollSameLearner("L1");
+        assertEquals(1, results.stream().filter(r -> r.code().equals("ENROLLED") && r.httpStatus() == 201).count());
+        assertEquals(7, results.stream().filter(r -> r.code().equals("ALREADY_ENROLLED") && r.httpStatus() == 200).count());
+        state(Set.of("L1"));
+        assertEquals("WAITLISTED", enroll("L2").code());
+        state(Set.of("L1"), "L2");
+    }
+
+    @Test
+    void concurrentDuplicateWaitlistRequestsKeepOneQueueEntryAndPosition() throws Exception {
+        enroll("L1");
+        List<WaitlistService.Result> results = concurrentEnrollSameLearner("L2");
+        assertEquals(1, results.stream().filter(r -> r.code().equals("WAITLISTED") && r.httpStatus() == 201).count());
+        assertEquals(7, results.stream().filter(r -> r.code().equals("ALREADY_WAITLISTED") && r.httpStatus() == 200).count());
+        assertTrue(results.stream().allMatch(r -> r.waitlistPosition() == 1));
+        assertEquals(2, enroll("L3").waitlistPosition());
+        state(Set.of("L1"), "L2", "L3");
+        assertEquals("L2", drop("L1").promotion().learnerId());
+        state(Set.of("L2"), "L3");
+    }
+
+    private List<WaitlistService.Result> concurrentEnrollSameLearner(String learner) throws Exception {
+        int workers = 8;
+        CyclicBarrier barrier = new CyclicBarrier(workers + 1);
+        ExecutorService pool = Executors.newFixedThreadPool(workers);
+        List<Future<WaitlistService.Result>> futures = new ArrayList<>();
+        try {
+            for (int i = 0; i < workers; i++) {
+                futures.add(pool.submit(() -> {
+                    barrier.await(3, TimeUnit.SECONDS);
+                    return enroll(learner);
+                }));
+            }
+            barrier.await(3, TimeUnit.SECONDS);
+            List<WaitlistService.Result> results = new ArrayList<>();
+            for (Future<WaitlistService.Result> future : futures) results.add(future.get(3, TimeUnit.SECONDS));
+            return results;
+        } finally {
+            for (Future<WaitlistService.Result> future : futures) future.cancel(true);
+            pool.shutdownNow();
+            assertTrue(pool.awaitTermination(3, TimeUnit.SECONDS), "duplicate workers did not terminate");
         }
     }
 }

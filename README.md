@@ -47,7 +47,7 @@ The multi-stage Dockerfile builds the boot jar with Gradle and runs it on Java 2
 
 ## Verification and limits
 
-**Automated tests:** `./gradlew --no-daemon clean test` ran 17 tests: 17 passed, 0 failed, 0 skipped. Service tests cover queue order, prerequisite changes, drops, both request orders, and a controlled concurrent overlap; Spring MVC tests cover success and error responses, including a missing learner ID on DELETE. Spring context tests verify environment override, the packaged default, and the fallback when the key is absent.
+**Automated tests:** `./gradlew --no-daemon clean test` ran 20 tests: 20 passed, 0 failed, 0 skipped. Service tests cover queue order, prerequisite changes, drops, both request orders, a controlled drop/enrollment overlap, and concurrent duplicate requests. Spring MVC tests cover success and error responses, including unsupported content type, empty body, duplicate JSON keys, and a missing learner ID on DELETE. Spring context tests verify environment override, the packaged default, and the fallback when the key is absent.
 
 **HTTP smoke check:** A fresh local instance passed these eight sequential requests, using `POST /offerings/COURSE-1/enrollments` with the shown `learnerId` or `DELETE /offerings/COURSE-1/enrollments/{learnerId}`:
 

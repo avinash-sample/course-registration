@@ -306,6 +306,16 @@ Then:
 
 **AI response / contribution:** Explained that the assessment requires capacity behavior but does not give a numeric capacity. Changed the single offering's capacity to read `course.capacity` from `application.properties`, with a code fallback of 2 and positive-value validation. Clarified that this is the enrollment seat capacity; the waitlist has no fixed size. After the last follow-up, documented `COURSE_CAPACITY` as an environment override and updated the configuration test to prove it takes precedence over the packaged value. **Decision:** The submitter requested a properties-file default, a code fallback when the key is absent, and an environment override when set. **Affected:** `CourseWaitlistApplication.java`, `application.properties`, `CapacityConfigurationTest.java`, `DefaultCapacityConfigurationTest.java`, `MissingCapacityConfigurationTest.java`, `README.md`, `DESIGN.md`, `Course-Registration-Rubric-Score.md`. **Verification:** The AI agent ran `./gradlew --no-daemon clean test`; Gradle reported `BUILD SUCCESSFUL`, and JUnit XML reported 17 tests, 0 failures, 0 errors, 0 skipped. The persistent manual container was not rebuilt or restarted and still runs the prior image.
 
+### P20 — Docker concurrency check and optional boundary tests
+
+**Exact submitter prompts:**
+
+> can you run docker container with 3 capacity and check the concurrent usage?
+
+> is there any way we can test optional HTTP and concurrent duplicate tests,
+
+**AI response / contribution:** Built `course-waitlist:capacity-check`, ran a separate temporary container with `COURSE_CAPACITY=3` on localhost:18084, and observed three enrolled learners and one waiter. Concurrent DELETE `L1` and POST `L1` requests preserved promotion of the original waiter `L5`; after resetting the temporary container, four simultaneous POST requests produced three enrollments and one waitlist entry. The temporary container was stopped and the submitter's manual container was left running. Added two bounded service tests for concurrent duplicate enrollment and waitlist requests, plus a full Spring MVC test for unsupported content type, empty body, and duplicate JSON keys. The first test run exposed a bare 415 response for unsupported content type. A global media-type error handler changed it to 400 `INVALID_INPUT`; strict JSON duplicate-key detection was enabled. **Decision:** The submitter requested the Docker check and asked for tests of the remaining optional boundaries. **Affected:** `ApiErrorAdvice.java`, `CourseWaitlistApplication.java`, `EnrollmentController.java`, `HttpBoundaryTest.java`, `WaitlistServiceTest.java`, `README.md`, `DESIGN.md`, `Course-Registration-Rubric-Score.md`. **Verification:** Initial `./gradlew --no-daemon clean test` ran 20 tests with one failure (expected 400, observed 415 for text/plain); after the fix, the same command succeeded with 20 tests, 0 failures, 0 errors, 0 skipped. The HTTP concurrency check does not force a specific interleaving; the existing controlled-lock test covers that case.
+
 ## Verification evidence by activity
 
 All activities in this section were performed by the **AI coding agent**, unless stated otherwise. Reported results are observations from the visible tool outputs, not a substitute for the submitter's own verification.
@@ -324,7 +334,8 @@ All activities in this section were performed by the **AI coding agent**, unless
 - After adding configurable capacity, the agent ran **`./gradlew --no-daemon clean test`**. Gradle reported `BUILD SUCCESSFUL`; JUnit XML reported **15 executed, 15 passed, 0 failed, 0 errors, 0 skipped**.
 - After moving the default to `application.properties` and adding a default-capacity test, the agent ran **`./gradlew --no-daemon clean test`**. Gradle reported `BUILD SUCCESSFUL`; JUnit XML reported **16 executed, 16 passed, 0 failed, 0 errors, 0 skipped**.
 - After adding a missing-key fallback test, the agent ran **`./gradlew --no-daemon clean test`**. Gradle reported `BUILD SUCCESSFUL`; JUnit XML reported **17 executed, 17 passed, 0 failed, 0 errors, 0 skipped**.
-- After changing the capacity configuration test to inject `COURSE_CAPACITY=3` as a system-environment property source over the packaged `course.capacity=2`, the agent ran **`./gradlew --no-daemon clean test`** again. Gradle reported `BUILD SUCCESSFUL`; JUnit XML reported **17 executed, 17 passed, 0 failed, 0 errors, 0 skipped**. This is the latest automated run.
+- After changing the capacity configuration test to inject `COURSE_CAPACITY=3` as a system-environment property source over the packaged `course.capacity=2`, the agent ran **`./gradlew --no-daemon clean test`** again. Gradle reported `BUILD SUCCESSFUL`; JUnit XML reported **17 executed, 17 passed, 0 failed, 0 errors, 0 skipped**.
+- After adding HTTP boundary and concurrent duplicate tests, the first **`./gradlew --no-daemon clean test`** run reported 20 tests with one failure: unsupported `text/plain` returned 415 instead of the expected 400 `INVALID_INPUT`. After adding global media-type handling, the same command reported `BUILD SUCCESSFUL`; JUnit XML recorded **20 executed, 20 passed, 0 failed, 0 errors, 0 skipped**. This is the latest automated run.
 
 ### Read-only source review
 
@@ -349,7 +360,7 @@ All activities in this section were performed by the **AI coding agent**, unless
 | Assessment deliverable | Status and evidence |
 | --- | --- |
 | Runnable scoped code | Present: Java 21 / Spring Boot source and Gradle wrapper; AI agent built and ran it. |
-| Focused automated tests | Present: 17 passing service/MVC/configuration tests in the latest reported Gradle run. |
+| Focused automated tests | Present: 20 passing service/MVC/configuration tests in the latest reported Gradle run. |
 | Design specification | Present: `DESIGN.md` covers boundary, contract, invariants, promotion, concurrency, diagrams, and tradeoffs. |
 | Setup, run, and test instructions | Present: `README.md` includes exact Gradle and local HTTP commands; Docker is optional. |
 | Limitations/follow-up risks | Present: single JVM, in-memory reset, linear queue scan, and no authentication documented in design/README. |

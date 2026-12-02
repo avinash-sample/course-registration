@@ -10,11 +10,11 @@
 | --- | ---: | ---: | --- |
 | Enrollment, capacity, and duplicate invariants | 30 | 30 | Award for correct capacity decision, one active enrollment, one queue entry, duplicate status, and preserved FIFO position. `WaitlistService` and focused state assertions cover these. Startup capacity comes from `application.properties`, with a code fallback of 2 when the key is absent; focused configuration tests cover both and a value of 3. |
 | Eligibility, drops, and promotion boundaries | 20 | 20 | Award for prerequisite check on new requests and promotion, ineligible removal, first eligible promotion, empty/no-qualifier outcomes, waitlisted and repeated drop behavior. Service tests cover each. |
-| HTTP contract and invalid input | 15 | 14 | Documented outcome codes and fields are implemented and MVC-tested, including a missing DELETE learner ID. Reserve 1 for other transport-level inputs if the evaluator interprets them as `INVALID_INPUT`; see boundary table. |
+| HTTP contract and invalid input | 15 | 15 | Documented outcome codes and fields are implemented and MVC-tested, including missing DELETE learner ID, unsupported content type, empty body, and duplicate JSON keys. |
 | Atomicity and FIFO under overlap | 15 | 15 | One lock guards decisions and mutation. Separate request-order tests and a controlled overlap test prove an enrollment thread is queued for the lock while a drop is paused before promotion. |
-| Focused automated verification | 10 | 9 | Current 17 tests pass. Reserve 1 for a same-learner concurrent duplicate test or other extra adversarial overlap check; this is stronger than the assessment's minimum. |
+| Focused automated verification | 10 | 10 | Current 20 tests pass, including concurrent duplicate enrollment and concurrent duplicate waitlist requests. |
 | Design, reproducibility, and AI-use evidence | 10 | 8 | Design, setup/run instructions, limitations, AI prompt record, Gradle run, HTTP smoke check, and container check are present. Reserve 2 until the submitter supplies their own review/verification evidence for AI-assisted work. The evaluator confirmed that a fallback assessment-based rubric may be used. |
-| **Total** | **100** | **96** | **Provisional evidence-based score; not an official grade.** |
+| **Total** | **100** | **98** | **Provisional evidence-based score; not an official grade.** |
 
 No category substitutes for the assessment's required deliverables. A severe capacity violation, duplicate enrollment, incorrect FIFO promotion, missing runnable code, or absent AI-use record should trigger a substantial score reduction regardless of the arithmetic above.
 
@@ -41,9 +41,9 @@ No category substitutes for the assessment's required deliverables. A severe cap
 | B15 | Drop then new enrollment while original eligible waiter exists | Original waiter gets seat; new learner queues; capacity respected | `dropThenEnrollKeepsOriginalWaiterAhead` | Pass |
 | B16 | New enrollment then drop while original eligible waiter exists | New learner queues behind original; original promoted | `enrollThenDropKeepsOriginalWaiterAhead` | Pass |
 | B17 | Drop and enrollment overlap at seat-release boundary | Enrollment waits for same lock; original waiter promoted first | `concurrentDropAndEnrollKeepOriginalWaiterAhead`; package-private pause hook and `hasQueuedThread` check | Pass |
-| B18 | Two overlapping enrollments for the same learner | At most one enrollment/queue entry | Same lock and duplicate logic support this by inspection; no dedicated concurrent duplicate test | Source only |
+| B18 | Two overlapping enrollments for the same learner, with a seat open or offering full | At most one enrollment or queue entry; duplicates preserve position | `concurrentDuplicateEnrollmentUsesOneSeat`, `concurrentDuplicateWaitlistRequestsKeepOneQueueEntryAndPosition` | Pass |
 | B19 | Missing learner path segment on DELETE | 400 `INVALID_INPUT`; no state change | `missingDropLearnerIdReturnsInvalidInputWithoutMutation`; collection-level DELETE mapping | Pass |
-| B20 | Unsupported content type, empty body, duplicate JSON keys | Decide whether these are part of the assessed invalid-input contract; retain unchanged state | Empty body is handled by `HttpMessageNotReadableException` in source; no focused tests for these transport/JSON parser cases | Open |
+| B20 | Unsupported content type, empty body, duplicate JSON keys | 400 `INVALID_INPUT` with `details`; state unchanged | `HttpBoundaryTest` full Spring MVC context; global media-type advice and strict duplicate-key parsing | Pass |
 | B21 | Restart or run two service instances | State resets on restart; no shared global capacity across instances | Documented single-JVM limitation; no persistence promised | Scope limit |
 | B22 | `COURSE_CAPACITY=3` overrides `course.capacity=2` in the packaged properties file | First three eligible learners enroll; fourth joins waitlist | `CapacityConfigurationTest` Spring context assertion using a system-environment property source | Pass |
 | B23 | Capacity key present with value 2 or absent | Two eligible learners enroll; third joins waitlist; absent key falls back to 2 | `DefaultCapacityConfigurationTest`, `MissingCapacityConfigurationTest` | Pass |
@@ -59,13 +59,13 @@ No category substitutes for the assessment's required deliverables. A severe cap
 | Full offering queues eligible learner once; duplicates do not duplicate records | Deque and queue membership set; B02, B04, B05 tests | Met |
 | Dropping an enrolled learner promotes earliest eligible waiter | `WaitlistService.drop`; B07–B10 tests | Met |
 | Ineligible learner never enrolled or promoted; documented skip/remove policy applied | Prerequisite checks and removal scan; B03, B06, B08, B09 tests | Met |
-| Invalid and repeated requests return clear results without corrupting state | Controller validation and error results; B11–B14 and B19 tests | Met for documented requests; B20 remains optional hardening |
-| Focused automated tests; concurrency where practical | 17 tests, including B15–B17, missing-ID DELETE, and capacity configuration tests | Met |
+| Invalid and repeated requests return clear results without corrupting state | Controller validation and error results; B11–B14, B19–B20 tests | Met |
+| Focused automated tests; concurrency where practical | 20 tests, including B15–B18, missing-ID DELETE, HTTP boundaries, and capacity configuration | Met |
 | AI engineering activity recorded and independently reviewed/verified | `AI-USE-RECORD.md` records prompts, decisions, agent checks, and read-only review | Record present; submitter's own verification result not supplied |
 
 ## Current verification record
 
-- **Automated suite:** The AI coding agent ran `./gradlew --no-daemon clean test` after adding the capacity property, code fallback, and configuration tests. Gradle reported `BUILD SUCCESSFUL`; JUnit XML recorded 17 tests, 0 failures, 0 errors, and 0 skipped (17 passed). The environment precedence test was updated afterward and rerun with the same command. Tests run independently of Docker.
+- **Automated suite:** The AI coding agent ran `./gradlew --no-daemon clean test` after adding HTTP boundary and concurrent duplicate tests. Gradle reported `BUILD SUCCESSFUL`; JUnit XML recorded 20 tests, 0 failures, 0 errors, and 0 skipped (20 passed). Tests run independently of Docker.
 - **Local HTTP:** A fresh local instance returned 201 `ENROLLED` for `L1`, 201 `ENROLLED` for `L2`, 201 `WAITLISTED` for `L3`, then 200 `DROPPED` with `"promotion":{"promoted":true,"learnerId":"L3"}` after dropping `L1`. The eight-request handoff smoke check and exact response codes are recorded in `README.md` and `AI-USE-RECORD.md`.
 - **Container:** `docker build -t course-waitlist:local .` succeeded in an earlier run. A container returned 201 `ENROLLED` for one POST request; this predates the capacity configuration change and is an optional packaging check, not test-suite evidence. The running manual container uses the earlier image.
 - **Independent submitter verification:** No personally run command/scenario and observed result has been supplied. Do not mark this complete on the basis of AI-agent runs.
@@ -75,7 +75,7 @@ No category substitutes for the assessment's required deliverables. A severe cap
 | Item | Status |
 | --- | --- |
 | Runnable Java 21 / Spring Boot code for one offering | Present |
-| Focused automated tests | Present; 17 passed in the current AI-agent run |
+| Focused automated tests | Present; 20 passed in the current AI-agent run |
 | Design specification and editable diagrams | Present in `DESIGN.md` |
 | Setup, run, test, and optional Docker instructions | Present in `README.md`; Gradle wrapper files are tracked |
 | Limits and follow-up risks | Present in `README.md` and `DESIGN.md` |

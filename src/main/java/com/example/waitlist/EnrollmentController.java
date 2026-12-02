@@ -2,6 +2,7 @@ package com.example.waitlist;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -25,7 +26,7 @@ public class EnrollmentController {
         this.service = service;
     }
 
-    @PostMapping
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<Map<String, Object>> enroll(@PathVariable String offeringId, @RequestBody JsonNode body) {
         if (blank(offeringId)) return invalid("offeringId must be nonblank");
         if (body == null || !body.isObject()) return invalid("Body must be a JSON object");

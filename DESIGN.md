@@ -34,7 +34,7 @@ The promotion result is part of the successful drop response, so the caller know
 
 ### Invalid input and error shape
 
-Use `{"code":"INVALID_INPUT","message":"...","details":[...]}` for malformed JSON, blank/missing IDs, wrong field types, or unsupported fields (400). A DELETE to the collection path without `{learnerId}` also returns this error. Return `{"code":"UNKNOWN_LEARNER","message":"Unknown learner ID"}` (404) for a well-formed but unknown learner ID and `{"code":"UNKNOWN_OFFERING","message":"Unknown offering ID"}` (404) for an unknown offering. Each validation failure precedes mutation and leaves all state unchanged. No endpoint is provided to remove a waitlisted learner from the queue.
+Use `{"code":"INVALID_INPUT","message":"...","details":[...]}` for malformed or empty JSON, duplicate JSON keys, unsupported content types, blank/missing IDs, wrong field types, or unsupported fields (400). A DELETE to the collection path without `{learnerId}` also returns this error. Return `{"code":"UNKNOWN_LEARNER","message":"Unknown learner ID"}` (404) for a well-formed but unknown learner ID and `{"code":"UNKNOWN_OFFERING","message":"Unknown offering ID"}` (404) for an unknown offering. Each validation failure precedes mutation and leaves all state unchanged. No endpoint is provided to remove a waitlisted learner from the queue.
 
 ## In-memory state and demo data
 

@@ -1,8 +1,10 @@
 package com.example.waitlist;
 
+import com.fasterxml.jackson.core.StreamReadFeature;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.jackson.Jackson2ObjectMapperBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 
 import java.util.Map;
@@ -23,5 +25,10 @@ public class CourseWaitlistApplication {
                 "L4", Set.of(),
                 "L5", Set.of("INTRO-1")
         ));
+    }
+
+    @Bean
+    Jackson2ObjectMapperBuilderCustomizer rejectDuplicateJsonKeys() {
+        return builder -> builder.featuresToEnable(StreamReadFeature.STRICT_DUPLICATE_DETECTION.mappedFeature());
     }
 }
