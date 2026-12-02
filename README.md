@@ -1,2 +1,65 @@
-# course-registration
-Course Wait-list AI-assisted assessment
+# Course Waitlist REST API
+
+One Java 21 / Spring Boot JVM serves a single in-memory offering. State resets on restart.
+
+| Demo data | Value |
+| --- | --- |
+| Offering | `COURSE-1`, capacity 2 |
+| Required prerequisite | `INTRO-1` |
+| Known learners who completed `INTRO-1` | `L1`, `L2`, `L3`, `L5` |
+| Known learner without `INTRO-1` | `L4` |
+
+## Build and run
+
+Install a Java 21 JDK and make it available as `java` on `PATH` (or set `JAVA_HOME` to that JDK). A fresh checkout includes `gradlew`, `gradle/wrapper/gradle-wrapper.jar`, `gradle/wrapper/gradle-wrapper.properties`, `settings.gradle`, and `build.gradle`. The wrapper downloads Gradle 8.10.2 on first use, so the first build also needs network access to Gradle and Maven Central. No separate Gradle installation is needed.
+
+```sh
+./gradlew --no-daemon clean test
+./gradlew --no-daemon bootJar
+java -jar build/libs/course-waitlist-0.1.0.jar
+```
+
+The API listens on port 8080 by default. In another terminal, run this walkthrough against a fresh instance:
+
+```sh
+curl -i -H 'Content-Type: application/json' -d '{"learnerId":"L1"}' http://localhost:8080/offerings/COURSE-1/enrollments
+curl -i -H 'Content-Type: application/json' -d '{"learnerId":"L2"}' http://localhost:8080/offerings/COURSE-1/enrollments
+curl -i -H 'Content-Type: application/json' -d '{"learnerId":"L3"}' http://localhost:8080/offerings/COURSE-1/enrollments
+curl -i -X DELETE http://localhost:8080/offerings/COURSE-1/enrollments/L1
+```
+
+The first two requests return **201 `ENROLLED`**. The third returns **201 `WAITLISTED`**, `waitlistPosition: 1`. The drop returns **200 `DROPPED`** with `"promotion":{"promoted":true,"learnerId":"L3"}`.
+
+## Optional container run
+
+```sh
+docker build -t course-waitlist:local .
+docker run --rm -p 8080:8080 course-waitlist:local
+```
+
+The multi-stage Dockerfile builds the boot jar with Gradle and runs it on Java 21. The image uses a non-root user.
+
+## Verification and limits
+
+**Automated tests:** `./gradlew --no-daemon clean test` ran 13 tests: 13 passed, 0 failed, 0 skipped. Service tests cover queue order, prerequisite changes, drops, both request orders, and a controlled concurrent overlap; Spring MVC tests cover success and error responses.
+
+**HTTP smoke check:** A fresh local instance passed these eight sequential requests, using `POST /offerings/COURSE-1/enrollments` with the shown `learnerId` or `DELETE /offerings/COURSE-1/enrollments/{learnerId}`:
+
+| Request | Observed result |
+| --- | --- |
+| POST `L1` | 201 `ENROLLED` |
+| POST `L2` | 201 `ENROLLED` |
+| POST `L3` | 201 `WAITLISTED`, position 1 |
+| POST `L3` again | 200 `ALREADY_WAITLISTED`, position 1 |
+| DELETE `L3` | 409 `NOT_ENROLLED` |
+| DELETE `L1` | 200 `DROPPED`, promoted `L3` |
+| DELETE `L1` again | 409 `NOT_ENROLLED` |
+| POST `L4` | 422 `PREREQUISITE_NOT_MET` |
+
+**Container check:** `docker build -t course-waitlist:local .` succeeded. A container started with `docker run --rm -d --name course-waitlist-smoke -p 18080:8080 course-waitlist:local` returned 201 `ENROLLED` for POST `L1` on port 18080, then was stopped.
+
+No persistence, authentication, or cross-JVM coordination is included. See [DESIGN.md](DESIGN.md) for the contract and concurrency rationale.
+
+## Submission status
+
+Runnable code, focused tests, this setup guide, the design specification, and a brief limits summary are present. The **AI-use record is pending for Prompt 8**; it must capture prompts, relevant responses, accepted/edited/rejected suggestions, affected files or decisions, independent verification of AI-assisted work, and the review decision that led to the controlled concurrency test. No separate independent verification by the submitter has been reported. The assessment refers to `Course-Registration-Rubric-Score.md`, but that scorecard was not supplied in this workspace, so scorecard-specific checks remain outstanding.
