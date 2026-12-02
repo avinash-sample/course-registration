@@ -62,4 +62,4 @@ No persistence, authentication, or cross-JVM coordination is included. See [DESI
 
 ## Submission status
 
-Runnable code, focused tests, this setup guide, the design specification, and a brief limits summary are present. It must capture prompts, relevant responses, accepted/edited/rejected suggestions, affected files or decisions, independent verification of AI-assisted work, and the review decision that led to the controlled concurrency test. No separate independent verification by the submitter has been reported. The assessment refers to `Course-Registration-Rubric-Score.md`, but that scorecard was not supplied in this workspace, so scorecard-specific checks remain outstanding.
+Runnable code, focused tests, this setup guide, the design specification, a brief limits summary, and the [AI-use record](AI-USE-RECORD.md) are present. The record separates AI-agent checks from submitter verification; no separate independent verification result from the submitter has been reported. The assessment refers to `Course-Registration-Rubric-Score.md`, but that scorecard was not supplied in this workspace, so scorecard-specific checks remain outstanding.
