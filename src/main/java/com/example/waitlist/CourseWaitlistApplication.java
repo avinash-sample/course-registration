@@ -2,6 +2,7 @@ package com.example.waitlist;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 
 import java.util.Map;
@@ -14,8 +15,8 @@ public class CourseWaitlistApplication {
     }
 
     @Bean
-    WaitlistService waitlistService() {
-        return new WaitlistService("COURSE-1", 2, "INTRO-1", Map.of(
+    WaitlistService waitlistService(@Value("${course.capacity:2}") int capacity) {
+        return new WaitlistService("COURSE-1", capacity, "INTRO-1", Map.of(
                 "L1", Set.of("INTRO-1"),
                 "L2", Set.of("INTRO-1"),
                 "L3", Set.of("INTRO-1"),

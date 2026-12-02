@@ -269,6 +269,43 @@ Then, after the agent asked which item:
 
 **AI response / contribution:** Added an MVC test for DELETE without a learner ID and asserted 400 `INVALID_INPUT` plus unchanged state. The first focused run failed: Spring returned 405 because the collection path had no DELETE mapping. Added a collection-level DELETE handler returning `INVALID_INPUT` without calling the service. The full test suite then passed. **Decision:** Explicit request to add the test for the gap identified in the prior assessment comparison. **Affected:** `EnrollmentControllerTest.java`, `EnrollmentController.java`, `README.md`, `DESIGN.md`, and the fallback scorecard. **Verification:** Focused red test and full green Gradle run below. The scorecard's missing-ID boundary is now supported; remaining hardening checks are optional.
 
+### P18 — Docker run and Postman collection
+
+**Exact submitter prompts:**
+
+> build and run using docker.
+> Give me curl for all the tests
+
+Then, while the image build was running:
+
+> keep the container running. I will test mannually
+
+Then:
+
+> give me postman collections for it. to import in postman
+
+**AI response / contribution:** Built the Docker image and left `course-waitlist-manual` running on localhost:8080. Verified it with a nonmutating unknown-offering request (404). Created an importable Postman v2.1 collection with 25 ordered HTTP requests, assertions, and a `baseUrl` variable. A separate temporary container was used to verify all 25 expected HTTP statuses and result codes, then stopped; the manual container remained running. **Decision:** The submitter explicitly requested Docker execution, a persistent container, curl examples, and a Postman collection. **Affected:** `Course-Waitlist.postman_collection.json`, `README.md`, runtime container state. **Verification:** Docker build succeeded; 25/25 collection requests matched expected status and code against the temporary instance. Test-only eligibility changes and lock overlap remain in Gradle tests because no public HTTP API exposes those fixtures.
+
+### P19 — Configurable offering capacity
+
+**Exact submitter prompts:**
+
+> Few queries
+> Whats the size of entrollment? After how many enrollment the next enrollment will go in waitlist?
+
+> Was the size mentioned in the requirement?
+
+> Can we make it dynamic with default value 2?
+
+> So for every change in the size we need to update the docker file. Why can't we put this in application.properties file?
+
+> In README file you have mentioned to change the capacity pass to the java -jar command or docker run command. I dont think it is required.
+> We can simply change in properties file and if properties file does not have this key value then the default queue size will be 2.
+
+> can you make it to override the properties file if it is set in environment ?
+
+**AI response / contribution:** Explained that the assessment requires capacity behavior but does not give a numeric capacity. Changed the single offering's capacity to read `course.capacity` from `application.properties`, with a code fallback of 2 and positive-value validation. Clarified that this is the enrollment seat capacity; the waitlist has no fixed size. After the last follow-up, documented `COURSE_CAPACITY` as an environment override and updated the configuration test to prove it takes precedence over the packaged value. **Decision:** The submitter requested a properties-file default, a code fallback when the key is absent, and an environment override when set. **Affected:** `CourseWaitlistApplication.java`, `application.properties`, `CapacityConfigurationTest.java`, `DefaultCapacityConfigurationTest.java`, `MissingCapacityConfigurationTest.java`, `README.md`, `DESIGN.md`, `Course-Registration-Rubric-Score.md`. **Verification:** The AI agent ran `./gradlew --no-daemon clean test`; Gradle reported `BUILD SUCCESSFUL`, and JUnit XML reported 17 tests, 0 failures, 0 errors, 0 skipped. The persistent manual container was not rebuilt or restarted and still runs the prior image.
+
 ## Verification evidence by activity
 
 All activities in this section were performed by the **AI coding agent**, unless stated otherwise. Reported results are observations from the visible tool outputs, not a substitute for the submitter's own verification.
@@ -283,7 +320,11 @@ All activities in this section were performed by the **AI coding agent**, unless
 - After adding the first test suite, `./gradlew --no-daemon clean test` succeeded. Gradle XML reported 13 tests, 0 failures, 0 errors, 0 skipped: nine service tests and four Spring MVC tests.
 - After replacing the concurrency test with a controlled lock-contention test, the agent reran **`./gradlew --no-daemon clean test`**. It succeeded; XML again reported **13 executed, 13 passed, 0 failed, 0 errors, 0 skipped**. The separate deterministic drop-then-enroll and enroll-then-drop tests remained in place.
 - While creating the fallback scorecard, the agent reran **`./gradlew --no-daemon clean test`** on that checkout. Gradle reported `BUILD SUCCESSFUL`; XML reported nine service tests and four MVC tests, all passing, with 0 failures, 0 errors, and 0 skipped.
-- After adding the missing-ID DELETE test, `./gradlew --no-daemon test --tests com.example.waitlist.EnrollmentControllerTest.missingDropLearnerIdReturnsInvalidInputWithoutMutation` failed as intended: expected HTTP 400, observed 405. After adding the collection-level DELETE handler, the agent ran **`./gradlew --no-daemon clean test`**. Gradle reported `BUILD SUCCESSFUL`; JUnit XML reported **14 executed, 14 passed, 0 failed, 0 errors, 0 skipped**. This is the latest reported automated run.
+- After adding the missing-ID DELETE test, `./gradlew --no-daemon test --tests com.example.waitlist.EnrollmentControllerTest.missingDropLearnerIdReturnsInvalidInputWithoutMutation` failed as intended: expected HTTP 400, observed 405. After adding the collection-level DELETE handler, the agent ran **`./gradlew --no-daemon clean test`**. Gradle reported `BUILD SUCCESSFUL`; JUnit XML reported **14 executed, 14 passed, 0 failed, 0 errors, 0 skipped**.
+- After adding configurable capacity, the agent ran **`./gradlew --no-daemon clean test`**. Gradle reported `BUILD SUCCESSFUL`; JUnit XML reported **15 executed, 15 passed, 0 failed, 0 errors, 0 skipped**.
+- After moving the default to `application.properties` and adding a default-capacity test, the agent ran **`./gradlew --no-daemon clean test`**. Gradle reported `BUILD SUCCESSFUL`; JUnit XML reported **16 executed, 16 passed, 0 failed, 0 errors, 0 skipped**.
+- After adding a missing-key fallback test, the agent ran **`./gradlew --no-daemon clean test`**. Gradle reported `BUILD SUCCESSFUL`; JUnit XML reported **17 executed, 17 passed, 0 failed, 0 errors, 0 skipped**.
+- After changing the capacity configuration test to inject `COURSE_CAPACITY=3` as a system-environment property source over the packaged `course.capacity=2`, the agent ran **`./gradlew --no-daemon clean test`** again. Gradle reported `BUILD SUCCESSFUL`; JUnit XML reported **17 executed, 17 passed, 0 failed, 0 errors, 0 skipped**. This is the latest automated run.
 
 ### Read-only source review
 
@@ -308,7 +349,7 @@ All activities in this section were performed by the **AI coding agent**, unless
 | Assessment deliverable | Status and evidence |
 | --- | --- |
 | Runnable scoped code | Present: Java 21 / Spring Boot source and Gradle wrapper; AI agent built and ran it. |
-| Focused automated tests | Present: 14 passing service/MVC tests in the latest reported Gradle run. |
+| Focused automated tests | Present: 17 passing service/MVC/configuration tests in the latest reported Gradle run. |
 | Design specification | Present: `DESIGN.md` covers boundary, contract, invariants, promotion, concurrency, diagrams, and tradeoffs. |
 | Setup, run, and test instructions | Present: `README.md` includes exact Gradle and local HTTP commands; Docker is optional. |
 | Limitations/follow-up risks | Present: single JVM, in-memory reset, linear queue scan, and no authentication documented in design/README. |

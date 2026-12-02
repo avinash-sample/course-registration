@@ -1,0 +1,794 @@
+{
+  "info": {
+    "name": "Course Waitlist \u2014 ordered API checks",
+    "description": "Run the collection in order against a fresh JVM/container. Restart course-waitlist-manual before each full run to reset in-memory state. Tests for prerequisite revocation and controlled lock overlap require package-private test hooks and are covered by ./gradlew --no-daemon clean test, not public HTTP endpoints.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 Enroll L1 \u2014 open seat",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/offerings/COURSE-1/enrollments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"learnerId\":\"L1\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+              "pm.test(\"ENROLLED result\", function () { pm.expect(pm.response.json().code).to.eql(\"ENROLLED\"); });",
+              "pm.test(\"Readable message\", function () { pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.empty; });",
+              "pm.test(\"L1 enrolled\", function () { pm.expect(pm.response.json().status).to.eql(\"ENROLLED\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Enroll L2 \u2014 last open seat",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/offerings/COURSE-1/enrollments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"learnerId\":\"L2\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+              "pm.test(\"ENROLLED result\", function () { pm.expect(pm.response.json().code).to.eql(\"ENROLLED\"); });",
+              "pm.test(\"Readable message\", function () { pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Repeat L1 \u2014 already enrolled",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/offerings/COURSE-1/enrollments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"learnerId\":\"L1\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"ALREADY_ENROLLED result\", function () { pm.expect(pm.response.json().code).to.eql(\"ALREADY_ENROLLED\"); });",
+              "pm.test(\"Readable message\", function () { pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Queue L3 \u2014 position 1",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/offerings/COURSE-1/enrollments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"learnerId\":\"L3\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+              "pm.test(\"WAITLISTED result\", function () { pm.expect(pm.response.json().code).to.eql(\"WAITLISTED\"); });",
+              "pm.test(\"Readable message\", function () { pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.empty; });",
+              "pm.test(\"Position 1\", function () { pm.expect(pm.response.json().waitlistPosition).to.eql(1); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Queue L5 \u2014 position 2",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/offerings/COURSE-1/enrollments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"learnerId\":\"L5\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+              "pm.test(\"WAITLISTED result\", function () { pm.expect(pm.response.json().code).to.eql(\"WAITLISTED\"); });",
+              "pm.test(\"Readable message\", function () { pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.empty; });",
+              "pm.test(\"Position 2\", function () { pm.expect(pm.response.json().waitlistPosition).to.eql(2); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Repeat L3 \u2014 position unchanged",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/offerings/COURSE-1/enrollments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"learnerId\":\"L3\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"ALREADY_WAITLISTED result\", function () { pm.expect(pm.response.json().code).to.eql(\"ALREADY_WAITLISTED\"); });",
+              "pm.test(\"Readable message\", function () { pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.empty; });",
+              "pm.test(\"Position remains 1\", function () { pm.expect(pm.response.json().waitlistPosition).to.eql(1); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Drop waitlisted L3 \u2014 queue unchanged",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/offerings/COURSE-1/enrollments/L3"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
+              "pm.test(\"NOT_ENROLLED result\", function () { pm.expect(pm.response.json().code).to.eql(\"NOT_ENROLLED\"); });",
+              "pm.test(\"Readable message\", function () { pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Drop L1 \u2014 promote first waiter L3",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/offerings/COURSE-1/enrollments/L1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"DROPPED result\", function () { pm.expect(pm.response.json().code).to.eql(\"DROPPED\"); });",
+              "pm.test(\"Readable message\", function () { pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.empty; });",
+              "pm.test(\"L3 promoted\", function () { pm.expect(pm.response.json().promotion).to.deep.eql({promoted:true,learnerId:\"L3\"}); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Repeat drop L1 \u2014 no second promotion",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/offerings/COURSE-1/enrollments/L1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
+              "pm.test(\"NOT_ENROLLED result\", function () { pm.expect(pm.response.json().code).to.eql(\"NOT_ENROLLED\"); });",
+              "pm.test(\"Readable message\", function () { pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Repeat L5 \u2014 now position 1",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/offerings/COURSE-1/enrollments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"learnerId\":\"L5\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"ALREADY_WAITLISTED result\", function () { pm.expect(pm.response.json().code).to.eql(\"ALREADY_WAITLISTED\"); });",
+              "pm.test(\"Readable message\", function () { pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.empty; });",
+              "pm.test(\"Position is now 1\", function () { pm.expect(pm.response.json().waitlistPosition).to.eql(1); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Drop L2 \u2014 promote L5",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/offerings/COURSE-1/enrollments/L2"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"DROPPED result\", function () { pm.expect(pm.response.json().code).to.eql(\"DROPPED\"); });",
+              "pm.test(\"Readable message\", function () { pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.empty; });",
+              "pm.test(\"L5 promoted\", function () { pm.expect(pm.response.json().promotion).to.deep.eql({promoted:true,learnerId:\"L5\"}); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Drop L3 \u2014 empty queue leaves seat free",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/offerings/COURSE-1/enrollments/L3"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"DROPPED result\", function () { pm.expect(pm.response.json().code).to.eql(\"DROPPED\"); });",
+              "pm.test(\"Readable message\", function () { pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.empty; });",
+              "pm.test(\"No promotion\", function () { pm.expect(pm.response.json().promotion).to.deep.eql({promoted:false,learnerId:null}); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Prerequisite failure for L4",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/offerings/COURSE-1/enrollments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"learnerId\":\"L4\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });",
+              "pm.test(\"PREREQUISITE_NOT_MET result\", function () { pm.expect(pm.response.json().code).to.eql(\"PREREQUISITE_NOT_MET\"); });",
+              "pm.test(\"Readable message\", function () { pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Unknown learner on enroll",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/offerings/COURSE-1/enrollments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"learnerId\":\"L999\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+              "pm.test(\"UNKNOWN_LEARNER result\", function () { pm.expect(pm.response.json().code).to.eql(\"UNKNOWN_LEARNER\"); });",
+              "pm.test(\"Readable message\", function () { pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Unknown learner on drop",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/offerings/COURSE-1/enrollments/L999"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+              "pm.test(\"UNKNOWN_LEARNER result\", function () { pm.expect(pm.response.json().code).to.eql(\"UNKNOWN_LEARNER\"); });",
+              "pm.test(\"Readable message\", function () { pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 Unknown offering",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/offerings/OTHER/enrollments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"learnerId\":\"L1\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+              "pm.test(\"UNKNOWN_OFFERING result\", function () { pm.expect(pm.response.json().code).to.eql(\"UNKNOWN_OFFERING\"); });",
+              "pm.test(\"Readable message\", function () { pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 Malformed JSON",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/offerings/COURSE-1/enrollments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"INVALID_INPUT result\", function () { pm.expect(pm.response.json().code).to.eql(\"INVALID_INPUT\"); });",
+              "pm.test(\"Readable message\", function () { pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 Non-object JSON",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/offerings/COURSE-1/enrollments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "[]",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"INVALID_INPUT result\", function () { pm.expect(pm.response.json().code).to.eql(\"INVALID_INPUT\"); });",
+              "pm.test(\"Readable message\", function () { pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 Null JSON",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/offerings/COURSE-1/enrollments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "null",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"INVALID_INPUT result\", function () { pm.expect(pm.response.json().code).to.eql(\"INVALID_INPUT\"); });",
+              "pm.test(\"Readable message\", function () { pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 Missing learnerId",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/offerings/COURSE-1/enrollments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"INVALID_INPUT result\", function () { pm.expect(pm.response.json().code).to.eql(\"INVALID_INPUT\"); });",
+              "pm.test(\"Readable message\", function () { pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21 Blank learnerId",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/offerings/COURSE-1/enrollments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"learnerId\":\" \"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"INVALID_INPUT result\", function () { pm.expect(pm.response.json().code).to.eql(\"INVALID_INPUT\"); });",
+              "pm.test(\"Readable message\", function () { pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "22 Numeric learnerId",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/offerings/COURSE-1/enrollments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"learnerId\":123}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"INVALID_INPUT result\", function () { pm.expect(pm.response.json().code).to.eql(\"INVALID_INPUT\"); });",
+              "pm.test(\"Readable message\", function () { pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "23 Unsupported field",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/offerings/COURSE-1/enrollments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"learnerId\":\"L1\",\"extra\":true}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"INVALID_INPUT result\", function () { pm.expect(pm.response.json().code).to.eql(\"INVALID_INPUT\"); });",
+              "pm.test(\"Readable message\", function () { pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "24 Missing learnerId on DELETE",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/offerings/COURSE-1/enrollments"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"INVALID_INPUT result\", function () { pm.expect(pm.response.json().code).to.eql(\"INVALID_INPUT\"); });",
+              "pm.test(\"Readable message\", function () { pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "25 L5 remains enrolled after invalid requests",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/offerings/COURSE-1/enrollments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"learnerId\":\"L5\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"ALREADY_ENROLLED result\", function () { pm.expect(pm.response.json().code).to.eql(\"ALREADY_ENROLLED\"); });",
+              "pm.test(\"Readable message\", function () { pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.empty; });"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    }
+  ]
+}
