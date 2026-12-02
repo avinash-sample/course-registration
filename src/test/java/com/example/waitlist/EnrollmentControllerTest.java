@@ -105,4 +105,17 @@ class EnrollmentControllerTest {
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("UNKNOWN_OFFERING"));
         assertEquals(before, service.snapshot());
     }
+
+    @Test
+    void missingDropLearnerIdReturnsInvalidInputWithoutMutation() throws Exception {
+        postLearner("L1");
+        postLearner("L2");
+        var before = service.snapshot();
+        mvc.perform(delete(URL))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"))
+                .andExpect(jsonPath("$.message").isNotEmpty())
+                .andExpect(jsonPath("$.details").isArray());
+        assertEquals(before, service.snapshot());
+    }
 }

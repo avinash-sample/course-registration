@@ -243,6 +243,32 @@ Then, after the agent asked which item:
 
 **AI response / contribution:** Created this record and linked it from README; updated the design's stale pending note. **Decision:** Explicit request to complete the record. **Affected:** `AI-USE-RECORD.md`, `README.md`, `DESIGN.md`. **Verification:** Document cross-check and `git diff --check` in this pass; no new application run.
 
+### P16 — Fallback scorecard
+
+**Exact submitter prompt:**
+
+> Meanwhile can you create one **`Course-Registration-Rubric-Score.md`**
+>
+> to evaluate my code with all the boundary conditions.
+
+**AI response / contribution:** Created an assessment-based provisional scorecard with weighted criteria, boundary-condition checks, source/test evidence, and open evidence gaps. The agent reran `./gradlew --no-daemon clean test`: 13 passed, 0 failed, 0 skipped. **Decision:** The submitter requested a fallback scorecard. The evaluator later confirmed that the original rubric would not be available and a fallback could be used; the response is recorded below. **Affected:** `Course-Registration-Rubric-Score.md`, `README.md`, `DESIGN.md`, this record. **Verification:** Current-checkout Gradle result and documentation cross-check; the numeric score remains provisional.
+
+### Evaluator clarification relayed by the submitter
+
+**Exact text provided by the submitter:**
+
+> We will not be able to provide the access to Rubric and please follow the criteria mentioned in the Assessment. You can use fall back.
+
+**Effect:** Use the assessment's stated criteria as the evaluation basis and retain `Course-Registration-Rubric-Score.md` as a clearly labeled fallback self-assessment. Obtaining or reconciling an official rubric is no longer a pending item. This is evaluator feedback relayed by the submitter, not a personally observed test result and not an official score.
+
+### P17 — Missing-ID DELETE boundary test
+
+**Exact submitter prompt:**
+
+> can you add the required additional test
+
+**AI response / contribution:** Added an MVC test for DELETE without a learner ID and asserted 400 `INVALID_INPUT` plus unchanged state. The first focused run failed: Spring returned 405 because the collection path had no DELETE mapping. Added a collection-level DELETE handler returning `INVALID_INPUT` without calling the service. The full test suite then passed. **Decision:** Explicit request to add the test for the gap identified in the prior assessment comparison. **Affected:** `EnrollmentControllerTest.java`, `EnrollmentController.java`, `README.md`, `DESIGN.md`, and the fallback scorecard. **Verification:** Focused red test and full green Gradle run below. The scorecard's missing-ID boundary is now supported; remaining hardening checks are optional.
+
 ## Verification evidence by activity
 
 All activities in this section were performed by the **AI coding agent**, unless stated otherwise. Reported results are observations from the visible tool outputs, not a substitute for the submitter's own verification.
@@ -255,7 +281,9 @@ All activities in this section were performed by the **AI coding agent**, unless
 ### Automated test runs
 
 - After adding the first test suite, `./gradlew --no-daemon clean test` succeeded. Gradle XML reported 13 tests, 0 failures, 0 errors, 0 skipped: nine service tests and four Spring MVC tests.
-- After replacing the concurrency test with a controlled lock-contention test, the agent reran **`./gradlew --no-daemon clean test`**. It succeeded; XML again reported **13 executed, 13 passed, 0 failed, 0 errors, 0 skipped**. This is the latest reported automated test run. The separate deterministic drop-then-enroll and enroll-then-drop tests remained in place.
+- After replacing the concurrency test with a controlled lock-contention test, the agent reran **`./gradlew --no-daemon clean test`**. It succeeded; XML again reported **13 executed, 13 passed, 0 failed, 0 errors, 0 skipped**. The separate deterministic drop-then-enroll and enroll-then-drop tests remained in place.
+- While creating the fallback scorecard, the agent reran **`./gradlew --no-daemon clean test`** on that checkout. Gradle reported `BUILD SUCCESSFUL`; XML reported nine service tests and four MVC tests, all passing, with 0 failures, 0 errors, and 0 skipped.
+- After adding the missing-ID DELETE test, `./gradlew --no-daemon test --tests com.example.waitlist.EnrollmentControllerTest.missingDropLearnerIdReturnsInvalidInputWithoutMutation` failed as intended: expected HTTP 400, observed 405. After adding the collection-level DELETE handler, the agent ran **`./gradlew --no-daemon clean test`**. Gradle reported `BUILD SUCCESSFUL`; JUnit XML reported **14 executed, 14 passed, 0 failed, 0 errors, 0 skipped**. This is the latest reported automated run.
 
 ### Read-only source review
 
@@ -280,10 +308,10 @@ All activities in this section were performed by the **AI coding agent**, unless
 | Assessment deliverable | Status and evidence |
 | --- | --- |
 | Runnable scoped code | Present: Java 21 / Spring Boot source and Gradle wrapper; AI agent built and ran it. |
-| Focused automated tests | Present: 13 passing service/MVC tests in the latest reported Gradle run. |
+| Focused automated tests | Present: 14 passing service/MVC tests in the latest reported Gradle run. |
 | Design specification | Present: `DESIGN.md` covers boundary, contract, invariants, promotion, concurrency, diagrams, and tradeoffs. |
 | Setup, run, and test instructions | Present: `README.md` includes exact Gradle and local HTTP commands; Docker is optional. |
 | Limitations/follow-up risks | Present: single JVM, in-memory reset, linear queue scan, and no authentication documented in design/README. |
 | AI prompt/use and verification record | Present: this file; AI-agent evidence is separated by activity. |
 | Submitter's personal verification | **Not yet evidenced:** add a command/scenario and observed result if personally run. |
-| Referenced scorecard | **Not supplied in the workspace:** assessment names `Course-Registration-Rubric-Score.md`; scorecard-specific check remains open if the evaluator expects it. |
+| Assessment-based fallback scorecard | Present in `Course-Registration-Rubric-Score.md`; the evaluator confirmed the original will not be available and fallback may be used. The score remains a self-assessment. |

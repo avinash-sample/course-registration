@@ -34,7 +34,7 @@ The promotion result is part of the successful drop response, so the caller know
 
 ### Invalid input and error shape
 
-Use `{"code":"INVALID_INPUT","message":"...","details":[...]}` for malformed JSON, blank/missing IDs, wrong field types, or unsupported fields (400). Return `{"code":"UNKNOWN_LEARNER","message":"Unknown learner ID"}` (404) for a well-formed but unknown learner ID and `{"code":"UNKNOWN_OFFERING","message":"Unknown offering ID"}` (404) for an unknown offering. Each validation failure precedes mutation and leaves all state unchanged. No endpoint is provided to remove a waitlisted learner from the queue.
+Use `{"code":"INVALID_INPUT","message":"...","details":[...]}` for malformed JSON, blank/missing IDs, wrong field types, or unsupported fields (400). A DELETE to the collection path without `{learnerId}` also returns this error. Return `{"code":"UNKNOWN_LEARNER","message":"Unknown learner ID"}` (404) for a well-formed but unknown learner ID and `{"code":"UNKNOWN_OFFERING","message":"Unknown offering ID"}` (404) for an unknown offering. Each validation failure precedes mutation and leaves all state unchanged. No endpoint is provided to remove a waitlisted learner from the queue.
 
 ## In-memory state and demo data
 
@@ -109,6 +109,6 @@ State and demo prerequisite data disappear on restart; the single lock and in-me
 
 ## Verification and submission status
 
-The recorded automated run, `./gradlew --no-daemon clean test`, completed with 13 passed, 0 failed, and 0 skipped. A separate eight-request HTTP smoke check against a fresh local instance produced the outcomes listed in `README.md`. A separate optional container build succeeded, and one enrollment request to the running container returned 201 `ENROLLED`. These checks are agent-run results; no independent verification result from the submitter has been supplied.
+The latest recorded automated run, `./gradlew --no-daemon clean test`, completed with 14 passed, 0 failed, and 0 skipped. A separate eight-request HTTP smoke check against a fresh local instance produced the outcomes listed in `README.md`. A separate optional container build succeeded, and one enrollment request to the running container returned 201 `ENROLLED`. These checks are agent-run results; no independent verification result from the submitter has been supplied.
 
-The implementation, focused tests, design specification, setup instructions, limits summary, and `AI-USE-RECORD.md` are present. The record distinguishes AI-agent checks from submitter verification; no separate submitter verification result was supplied. The assessment also refers to `Course-Registration-Rubric-Score.md`; that scorecard was not supplied in this workspace, so scorecard-specific review remains outstanding.
+The implementation, focused tests, design specification, setup instructions, limits summary, and `AI-USE-RECORD.md` are present. The record distinguishes AI-agent checks from submitter verification; no separate submitter verification result was supplied. The evaluator confirmed that the original rubric will not be provided and allowed an assessment-based fallback. `Course-Registration-Rubric-Score.md` is that provisional local scorecard, not an official score.

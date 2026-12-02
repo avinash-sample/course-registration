@@ -42,6 +42,11 @@ public class EnrollmentController {
         return response(service.drop(offeringId, learnerId));
     }
 
+    @DeleteMapping({"", "/"})
+    ResponseEntity<Map<String, Object>> dropWithoutLearnerId() {
+        return invalid("learnerId must be nonblank");
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<Map<String, Object>> unreadable(HttpMessageNotReadableException ignored) {
         return invalid("Malformed or missing JSON body");

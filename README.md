@@ -41,7 +41,7 @@ The multi-stage Dockerfile builds the boot jar with Gradle and runs it on Java 2
 
 ## Verification and limits
 
-**Automated tests:** `./gradlew --no-daemon clean test` ran 13 tests: 13 passed, 0 failed, 0 skipped. Service tests cover queue order, prerequisite changes, drops, both request orders, and a controlled concurrent overlap; Spring MVC tests cover success and error responses.
+**Automated tests:** `./gradlew --no-daemon clean test` ran 14 tests: 14 passed, 0 failed, 0 skipped. Service tests cover queue order, prerequisite changes, drops, both request orders, and a controlled concurrent overlap; Spring MVC tests cover success and error responses, including a missing learner ID on DELETE.
 
 **HTTP smoke check:** A fresh local instance passed these eight sequential requests, using `POST /offerings/COURSE-1/enrollments` with the shown `learnerId` or `DELETE /offerings/COURSE-1/enrollments/{learnerId}`:
 
@@ -62,4 +62,4 @@ No persistence, authentication, or cross-JVM coordination is included. See [DESI
 
 ## Submission status
 
-Runnable code, focused tests, this setup guide, the design specification, a brief limits summary, and the [AI-use record](AI-USE-RECORD.md) are present. The record separates AI-agent checks from submitter verification; no separate independent verification result from the submitter has been reported. The assessment refers to `Course-Registration-Rubric-Score.md`, but that scorecard was not supplied in this workspace, so scorecard-specific checks remain outstanding.
+Runnable code, focused tests, this setup guide, the design specification, a brief limits summary, and the [AI-use record](AI-USE-RECORD.md) are present. The record separates AI-agent checks from submitter verification; no separate independent verification result from the submitter has been reported. The evaluator confirmed that the original rubric will not be provided and instructed the submitter to follow the assessment criteria, allowing a fallback. The [assessment-based fallback scorecard](Course-Registration-Rubric-Score.md) evaluates current evidence and boundary conditions; it is not an official score.
